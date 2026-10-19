@@ -1,16 +1,31 @@
 ﻿using System;
+using MasterOfSkipping;
 
 const int SemesterDays = 100;
 
-int totalPleasure = 0;
+Random random = new Random();
+TeacherFactory teacherFactory = new TeacherFactory(random);
+Teacher[] teachers = teacherFactory.CreateTeachers();
+
+Student student = new Student();
+ISkipStrategy strategy = new Strategy();
+
+SemesterSimulator simulator = new SemesterSimulator(student, teachers, strategy);
 
 for (int day = 1; day <= SemesterDays; day++)
 {
-    // Один пирожок в день приносит 1 удовольствие
-    totalPleasure += 1;  
+    simulator.SimulateDay();
+
+    if (student.IsExpelled)
+    {
+        Console.WriteLine($"Студент отчислен на дне {day}");
+        break;
+    }
 }
+double averagePleasure = (double)student.TotalPleasure / SemesterDays;
 
-double averagePleasure = (double)totalPleasure / SemesterDays;
-
-Console.WriteLine($"Общее удовольствие: {totalPleasure}");
-Console.WriteLine($"Среднее удовольствие: {averagePleasure}");
+Console.WriteLine($"Стратегия: {strategy.Name}");
+Console.WriteLine($"Полностью завершено дней: {simulator.CompletedDays}");
+Console.WriteLine($"Общее удовольствие: {student.TotalPleasure}");
+Console.WriteLine($"Среднее удовольствие в день: {averagePleasure:F2}");
+Console.WriteLine($"Студент отчислен: {student.IsExpelled}");
