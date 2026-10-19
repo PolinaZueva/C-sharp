@@ -5,6 +5,7 @@ artifacts/
 
 # Visual Studio and Rider local settings
 .vs/
+.vscode/
 .idea/
 *.user
 *.suo
