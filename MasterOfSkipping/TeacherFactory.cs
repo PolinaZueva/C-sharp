@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace MasterOfSkipping;
 
@@ -8,20 +9,19 @@ public class TeacherFactory(Random random)
 
     public Teacher[] CreateTeachers()
     {
-        Subject[] subjects = Enum.GetValues<Subject>();
-        Teacher[] teachers = new Teacher[subjects.Length];
+        Teacher[] teachers = new Teacher[Subjects.Count];
 
-        for (int i = 0; i < subjects.Length; i++)
+        for (int i = 0; i < Subjects.Count; i++)
         {
-            IQuestionRule rule = CreateRule(subjects);
+            IQuestionRule rule = CreateRule(Subjects.All);
 
-            teachers[i] = new Teacher(subjects[i], rule);
+            teachers[i] = new Teacher(Subjects.All[i], rule);
         }
 
         return teachers;
     }
 
-    private IQuestionRule CreateRule(Subject[] subjects)
+    private IQuestionRule CreateRule(IReadOnlyList<Subject> subjects)
     {
         int ruleType = _random.Next(3);
 
@@ -32,19 +32,19 @@ public class TeacherFactory(Random random)
 
             case 1:
             {
-                Subject subjectA = subjects[_random.Next(subjects.Length)];
+                Subject subjectA = subjects[_random.Next(subjects.Count)];
 
                 return new PreviousSubjectQuestionRule(subjectA);
             }
 
             case 2:
             {
-                int indexA = _random.Next(subjects.Length);
-                int indexB = _random.Next(subjects.Length);
+                int indexA = _random.Next(subjects.Count);
+                int indexB = _random.Next(subjects.Count);
 
                 while (indexB == indexA)
                 {
-                    indexB = _random.Next(subjects.Length);
+                    indexB = _random.Next(subjects.Count);
                 }
 
                 return new XorQuestionRule(subjects[indexA], subjects[indexB]);

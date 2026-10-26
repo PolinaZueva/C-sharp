@@ -10,16 +10,14 @@ public class StudentHistory : IReadOnlyStudentHistory
 
     public void AddDay(bool[] attended, DayResults results)
     {
-        Subject[] subjects = Enum.GetValues<Subject>();
-
         bool[] attendanceCopy = (bool[])attended.Clone();
-        bool?[] questions = new bool?[subjects.Length];
+        bool?[] questions = new bool?[Subjects.Count];
 
-        for (int i = 0; i < subjects.Length; i++)
+        for (int i = 0; i < Subjects.Count; i++)
         {
             if (attendanceCopy[i])
             {
-                questions[i] = results.WasAsked(subjects[i]);
+                questions[i] = results.WasAsked(Subjects.All[i]);
             }
         }
 
@@ -34,11 +32,12 @@ public class StudentHistory : IReadOnlyStudentHistory
 
     public bool? WasAsked(int day, Subject subject)
     {
-        if (day > _questions.Count)
+        if (day < 1 || day > _questions.Count)
         {
             return null;
         }
 
         return _questions[day - 1][(int)subject];
     }
+    
 }

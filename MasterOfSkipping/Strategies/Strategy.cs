@@ -8,7 +8,7 @@ public class Strategy : ISkipStrategy
 
     public bool[] DecideDay(int day, IReadOnlyStudentHistory history)
     {
-        bool[] decisions = new bool[Enum.GetValues<Subject>().Length];
+        bool[] decisions = new bool[Subjects.Count];
 
         for (int i = 0; i < decisions.Length; i++)
         {

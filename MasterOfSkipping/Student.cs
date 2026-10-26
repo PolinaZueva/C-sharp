@@ -14,14 +14,15 @@ public class Student
 
     public void EatPie()
     {
-        if (IsExpelled)
-        {
-            return;
-        }
-        TotalPleasure += 1;
+        AddPleasure();
     }
 
     public void SkipSafely()
+    {
+        AddPleasure();
+    }
+
+    private void AddPleasure()
     {
         if (IsExpelled)
         {

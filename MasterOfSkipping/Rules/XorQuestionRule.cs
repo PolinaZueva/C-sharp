@@ -1,5 +1,3 @@
-using System;
-
 namespace MasterOfSkipping;
 
 public class XorQuestionRule(Subject subjectA, Subject subjectB) : IQuestionRule

@@ -21,11 +21,7 @@ public class SemesterSimulator
 
         _history = new StudentHistory();
 
-        Subject[] subjects = Enum.GetValues<Subject>();
-        int subjectCount = subjects.Length;
-
-        bool[] initialResults = new bool[subjectCount];
-
+        bool[] initialResults = new bool[Subjects.Count];
         _yesterday = new DayResults(initialResults);
     }
 
@@ -37,13 +33,12 @@ public class SemesterSimulator
         }
 
         int day = CompletedDays + 1;
-        int subjectCount = Enum.GetValues<Subject>().Length;
 
         bool[] decisions = _strategy.DecideDay(day, _history);
 
         _student.EatPie();
 
-        bool[] todayAsked = new bool[subjectCount];
+        bool[] todayAsked = new bool[Subjects.Count];
 
         foreach (Teacher teacher in _teachers)
         {
