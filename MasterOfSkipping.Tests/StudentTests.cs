@@ -1,4 +1,4 @@
-namespace MasterOfSkipping;
+namespace MasterOfSkipping.Tests;
 
 public class StudentTests
 {
