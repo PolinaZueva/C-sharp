@@ -6,6 +6,8 @@ public class Teacher(Subject subject, IQuestionRule questionRule)
 
     public Subject Subject { get; } = subject;
 
+    internal IQuestionRule QuestionRule => _questionRule;
+
     public bool AskQuestion(DayResults yesterday)
     {
         return _questionRule.AskQuestion(yesterday);

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace MasterOfSkipping;
 
@@ -13,6 +14,8 @@ public class SemesterSimulator
 
     public int CompletedDays { get; private set; }
 
+    public const int SemesterDays = 100;
+
     public SemesterSimulator(Student student, Teacher[] teachers,ISkipStrategy strategy)
     {
         _student = student;
@@ -25,11 +28,13 @@ public class SemesterSimulator
         _yesterday = new DayResults(initialResults);
     }
 
-    public void SimulateDay()
+    public IReadOnlyList<LessonResult> SimulateDay()
     {
-        if (_student.IsExpelled)
+        List<LessonResult> lessons = new List<LessonResult>();
+
+        if (_student.IsExpelled || CompletedDays >= SemesterDays)
         {
-            return;
+            return lessons;
         }
 
         int day = CompletedDays + 1;
@@ -49,11 +54,16 @@ public class SemesterSimulator
 
             todayAsked[subjectIndex] = wasAsked;
 
+            lessons.Add(new LessonResult(
+                teacher.Subject,
+                attended,
+                wasAsked));
+
             ProcessClass(attended, wasAsked);
 
             if (_student.IsExpelled)
             {
-                return;
+                return lessons;
             }
         }
 
@@ -63,6 +73,7 @@ public class SemesterSimulator
         _yesterday = today;
 
         CompletedDays++;
+        return lessons;
     }
 
     private void ProcessClass(bool attended, bool wasAsked) //последсвтия одной пары
@@ -80,5 +91,35 @@ public class SemesterSimulator
         {
             _student.SkipSafely();            
         }        
+    }
+
+    internal void RestoreHistory(IReadOnlyList<LessonResult[]> days)
+    {
+        if (CompletedDays != 0)
+        {
+            throw new InvalidOperationException(
+                "Симуляция уже началась.");
+        }
+
+        foreach (LessonResult[] lessons in days)
+        {
+            bool[] attended = new bool[Subjects.Count];
+            bool[] asked = new bool[Subjects.Count];
+
+            foreach (LessonResult lesson in lessons)
+            {
+                int index = (int)lesson.Subject;
+
+                attended[index] = lesson.Attended;
+                asked[index] = lesson.WasAsked;
+            }
+
+            DayResults results = new DayResults(asked);
+
+            _history.AddDay(attended, results);
+            _yesterday = results;
+
+            CompletedDays++;
+        }
     }
 }

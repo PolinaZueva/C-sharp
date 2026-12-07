@@ -2,13 +2,14 @@ namespace MasterOfSkipping;
 
 public class XorQuestionRule(Subject subjectA, Subject subjectB) : IQuestionRule
 {
-    private readonly Subject _subjectA = subjectA;
-    private readonly Subject _subjectB = subjectB;
+    public Subject SubjectA { get; } = subjectA;
+
+    public Subject SubjectB { get; } = subjectB;
 
     public bool AskQuestion(DayResults yesterday)
     {
-        bool askedA = yesterday.WasAsked(_subjectA);
-        bool askedB = yesterday.WasAsked(_subjectB);
+        bool askedA = yesterday.WasAsked(SubjectA);
+        bool askedB = yesterday.WasAsked(SubjectB);
 
         return askedA != askedB;
     }

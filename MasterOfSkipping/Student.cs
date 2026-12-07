@@ -31,5 +31,11 @@ public class Student
         TotalPleasure += 1;
     }
 
+    internal void Restore(int totalPleasure, bool isExpelled)
+    {
+        TotalPleasure = totalPleasure;
+        IsExpelled = isExpelled;
+    }
+
 }
 
