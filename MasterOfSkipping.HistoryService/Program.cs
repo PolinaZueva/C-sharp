@@ -33,7 +33,7 @@ public class Program
 
         app.MapGet("/health", () => Results.Ok());
 
-        app.MapPost("/semesters", async (
+        app.MapPost("/semesters", async (  //эндпоинт создания семестра
             HistoryRepository repository,
             CancellationToken cancellationToken) =>
         {
@@ -45,7 +45,7 @@ public class Program
                 new { semesterId });
         });
 
-        app.MapGet(
+        app.MapGet(  //эндпоинт получения истории
             "/semesters/{semesterId:int}/days/{dayNumber:int}/subjects/{subject}",
             async (
                 int semesterId,
