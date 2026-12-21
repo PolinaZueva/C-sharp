@@ -1,14 +1,146 @@
+x-teacher: &teacher
+  image: master-of-skipping-teacher:lab5
+  pull_policy: never
+
+  environment: &teacher-env
+    ASPNETCORE_HTTP_PORTS: "8080"
+    History__BaseUrl: http://history:8080
+
+  depends_on:
+    history:
+      condition: service_healthy
+
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+    interval: 5s
+    timeout: 3s
+    retries: 10
+
 services:
   postgres:
     image: postgres:16
+
     environment:
       POSTGRES_DB: master_of_skipping
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Password is required}
+
     ports:
       - "127.0.0.1:5433:5432"
+
     volumes:
       - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  history:
+    build:
+      context: .
+      dockerfile: MasterOfSkipping.HistoryService/Dockerfile
+
+    environment:
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__SimulationDatabase: "Host=postgres;Port=5432;Database=master_of_skipping_lab5;Username=postgres;Password=${POSTGRES_PASSWORD:?Password is required}"
+
+    ports:
+      - "127.0.0.1:5001:8080"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  teacher-calculus:
+    <<: *teacher
+
+    build:
+      context: .
+      dockerfile: MasterOfSkipping.TeacherService/Dockerfile
+
+    environment:
+      <<: *teacher-env
+      Teacher__Subject: Calculus
+
+  teacher-linear-algebra:
+    <<: *teacher
+
+    environment:
+      <<: *teacher-env
+      Teacher__Subject: LinearAlgebra
+
+  teacher-discrete-math:
+    <<: *teacher
+
+    environment:
+      <<: *teacher-env
+      Teacher__Subject: DiscreteMath
+
+  teacher-programming:
+    <<: *teacher
+
+    environment:
+      <<: *teacher-env
+      Teacher__Subject: Programming
+
+  teacher-physics:
+    <<: *teacher
+
+    environment:
+      <<: *teacher-env
+      Teacher__Subject: Physics
+
+  teacher-english:
+    <<: *teacher
+
+    environment:
+      <<: *teacher-env
+      Teacher__Subject: English
+
+  student:
+    profiles:
+      - client
+
+    build:
+      context: .
+      dockerfile: MasterOfSkipping/Dockerfile
+
+    environment:
+      History__BaseUrl: http://history:8080
+
+      Teachers__Calculus: http://teacher-calculus:8080
+      Teachers__LinearAlgebra: http://teacher-linear-algebra:8080
+      Teachers__DiscreteMath: http://teacher-discrete-math:8080
+      Teachers__Programming: http://teacher-programming:8080
+      Teachers__Physics: http://teacher-physics:8080
+      Teachers__English: http://teacher-english:8080
+
+    stdin_open: true
+    tty: true
+
+    depends_on:
+      history:
+        condition: service_healthy
+      teacher-calculus:
+        condition: service_healthy
+      teacher-linear-algebra:
+        condition: service_healthy
+      teacher-discrete-math:
+        condition: service_healthy
+      teacher-programming:
+        condition: service_healthy
+      teacher-physics:
+        condition: service_healthy
+      teacher-english:
+        condition: service_healthy
 
 volumes:
   postgres_data:
