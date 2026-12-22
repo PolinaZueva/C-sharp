@@ -1,34 +1,37 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace MasterOfSkipping;
 
 public class SemesterSimulator
 {
+    private readonly int _semesterId;
     private readonly Student _student;
-    private readonly Teacher[] _teachers;
+    private readonly TeacherClient _teacherClient;
     private readonly ISkipStrategy _strategy;
     private readonly StudentHistory _history;
-
-    private DayResults _yesterday;
 
     public int CompletedDays { get; private set; }
 
     public const int SemesterDays = 100;
 
-    public SemesterSimulator(Student student, Teacher[] teachers,ISkipStrategy strategy)
+    public SemesterSimulator(
+        int semesterId,
+        Student student,
+        TeacherClient teacherClient,
+        ISkipStrategy strategy)
     {
+        _semesterId = semesterId;
         _student = student;
-        _teachers = teachers;
+        _teacherClient = teacherClient;
         _strategy = strategy;
-
         _history = new StudentHistory();
-
-        bool[] initialResults = new bool[Subjects.Count];
-        _yesterday = new DayResults(initialResults);
     }
 
-    public IReadOnlyList<LessonResult> SimulateDay()
+    public async Task<IReadOnlyList<LessonResult>> SimulateDayAsync(
+        CancellationToken cancellationToken)
     {
         List<LessonResult> lessons = new List<LessonResult>();
 
@@ -45,17 +48,22 @@ public class SemesterSimulator
 
         bool[] todayAsked = new bool[Subjects.Count];
 
-        foreach (Teacher teacher in _teachers)
+        foreach (Subject subject in Subjects.All)
         {
-            int subjectIndex = (int)teacher.Subject;
+            int subjectIndex = (int)subject;
 
             bool attended = decisions[subjectIndex];
-            bool wasAsked = teacher.AskQuestion(_yesterday);
+
+            bool wasAsked = await _teacherClient.AskAsync(
+                _semesterId,
+                day,
+                subject,
+                cancellationToken);
 
             todayAsked[subjectIndex] = wasAsked;
 
             lessons.Add(new LessonResult(
-                teacher.Subject,
+                subject,
                 attended,
                 wasAsked));
 
@@ -69,14 +77,14 @@ public class SemesterSimulator
 
         DayResults today = new DayResults(todayAsked);
 
-        _history.AddDay(decisions, today); //сохраняем наблюдения студента
-        _yesterday = today;
+        _history.AddDay(decisions, today);
 
         CompletedDays++;
+
         return lessons;
     }
 
-    private void ProcessClass(bool attended, bool wasAsked) //последсвтия одной пары
+    private void ProcessClass(bool attended, bool wasAsked)
     {
         if (attended)
         {
@@ -89,11 +97,12 @@ public class SemesterSimulator
         }
         else
         {
-            _student.SkipSafely();            
-        }        
+            _student.SkipSafely();
+        }
     }
 
-    internal void RestoreHistory(IReadOnlyList<LessonResult[]> days)
+    internal void RestoreHistory(
+        IReadOnlyList<LessonResult[]> days)
     {
         if (CompletedDays != 0)
         {
@@ -114,10 +123,9 @@ public class SemesterSimulator
                 asked[index] = lesson.WasAsked;
             }
 
-            DayResults results = new DayResults(asked);
-
-            _history.AddDay(attended, results);
-            _yesterday = results;
+            _history.AddDay(
+                attended,
+                new DayResults(asked));
 
             CompletedDays++;
         }
