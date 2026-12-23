@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using MasterOfSkipping.Messaging;
 
 namespace MasterOfSkipping;
 
@@ -36,6 +37,10 @@ public class Program
         builder.Services.AddScoped<ISkipStrategy, Strategy>();
         builder.Services.AddScoped<HistoryClient>();
         builder.Services.AddScoped<TeacherClient>();
+
+        builder.Services.AddRabbitMqConnection();
+        builder.Services.AddSingleton<RabbitMqConsumer>();
+        builder.Services.AddSingleton<DayCompletionChannel>();
 
         builder.Services.AddHostedService<SimulationWorker>();
         builder.Services.AddHostedService<KeyboardStopWorker>();

@@ -1,3 +1,5 @@
+using MasterOfSkipping.Messaging;
+
 namespace MasterOfSkipping.TeacherService;
 
 public class Program
@@ -26,6 +28,9 @@ public class Program
         {
             client.BaseAddress = new Uri(historyUrl);
         });
+
+        builder.Services.AddRabbitMqConnection();
+        builder.Services.AddScoped<RabbitMqPublisher>();
 
         builder.Services.AddScoped<TeacherFactory>();
         builder.Services.AddScoped<TeacherQuestionService>();

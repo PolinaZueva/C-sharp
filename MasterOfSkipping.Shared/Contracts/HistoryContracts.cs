@@ -3,8 +3,7 @@ namespace MasterOfSkipping;
 public record SaveDayRequest(
     int DayNumber,
     int TotalPleasure,
-    bool IsExpelled,
-    LessonResult[] Lessons);
+    bool IsExpelled);
 
 public record SemesterStateDto(
     int SemesterId,

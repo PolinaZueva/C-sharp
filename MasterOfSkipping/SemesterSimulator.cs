@@ -30,14 +30,12 @@ public class SemesterSimulator
         _history = new StudentHistory();
     }
 
-    public async Task<IReadOnlyList<LessonResult>> SimulateDayAsync(
+    public async Task SimulateDayAsync(
         CancellationToken cancellationToken)
     {
-        List<LessonResult> lessons = new List<LessonResult>();
-
         if (_student.IsExpelled || CompletedDays >= SemesterDays)
         {
-            return lessons;
+            return;
         }
 
         int day = CompletedDays + 1;
@@ -58,20 +56,16 @@ public class SemesterSimulator
                 _semesterId,
                 day,
                 subject,
+                attended,
                 cancellationToken);
 
             todayAsked[subjectIndex] = wasAsked;
-
-            lessons.Add(new LessonResult(
-                subject,
-                attended,
-                wasAsked));
 
             ProcessClass(attended, wasAsked);
 
             if (_student.IsExpelled)
             {
-                return lessons;
+                return;
             }
         }
 
@@ -80,8 +74,6 @@ public class SemesterSimulator
         _history.AddDay(decisions, today);
 
         CompletedDays++;
-
-        return lessons;
     }
 
     private void ProcessClass(bool attended, bool wasAsked)

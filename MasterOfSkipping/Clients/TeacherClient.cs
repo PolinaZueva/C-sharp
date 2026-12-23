@@ -24,6 +24,7 @@ public class TeacherClient
         int semesterId,
         int dayNumber,
         Subject subject,
+        bool attended,
         CancellationToken cancellationToken)
     {
         string address = _configuration[$"Teachers:{subject}"]
@@ -35,7 +36,8 @@ public class TeacherClient
 
         AskRequest request = new AskRequest(
             semesterId,
-            dayNumber);
+            dayNumber,
+            attended);
 
         using HttpResponseMessage response =
             await client.PostAsJsonAsync(

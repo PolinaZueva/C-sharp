@@ -53,6 +53,73 @@ public class HistoryRepository
             .SingleOrDefaultAsync(cancellationToken);
     }
 
+    public async Task SaveLessonAsync(
+        LessonResultMessage message,
+        CancellationToken cancellationToken)
+    {
+        LessonResult lesson = message.Lesson;
+
+        bool exists = await _dbContext.LessonResults
+            .AnyAsync(
+                result =>
+                    result.SemesterId == message.SemesterId &&
+                    result.DayNumber == message.DayNumber &&
+                    result.Subject == lesson.Subject,
+                cancellationToken);
+
+        if (exists)
+        {
+            return;
+        }
+
+        LessonResultEntity entity = new LessonResultEntity
+        {
+            SemesterId = message.SemesterId,
+            DayNumber = message.DayNumber,
+            Subject = lesson.Subject,
+            Attended = lesson.Attended,
+            WasAsked = lesson.WasAsked
+        };
+
+        _dbContext.LessonResults.Add(entity);
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<bool> IsDayCompletedAsync(
+        int semesterId,
+        int dayNumber,
+        CancellationToken cancellationToken)
+    {
+        LessonResult[] lessons = await _dbContext.LessonResults
+            .AsNoTracking()
+            .Where(result =>
+                result.SemesterId == semesterId &&
+                result.DayNumber == dayNumber)
+            .Select(result => new LessonResult(
+                result.Subject,
+                result.Attended,
+                result.WasAsked))
+            .ToArrayAsync(cancellationToken);
+
+        foreach (Subject subject in Subjects.All)
+        {
+            LessonResult? lesson = lessons
+                .FirstOrDefault(result => result.Subject == subject);
+
+            if (lesson == null)
+            {
+                return false;
+            }
+
+            if (!lesson.Attended && lesson.WasAsked)
+            {
+                return true;
+            }
+        }
+
+        return true;
+    }
 
     public async Task<bool> SaveDayAsync(
         int semesterId,
@@ -80,6 +147,16 @@ public class HistoryRepository
             return false;
         }
 
+        bool isDayCompleted = await IsDayCompletedAsync(
+            semesterId,
+            request.DayNumber,
+            cancellationToken);
+
+        if (!isDayCompleted)
+        {
+            return false;
+        }
+
         SimulationDayEntity day = new SimulationDayEntity
         {
             SemesterId = semesterId,
@@ -89,18 +166,6 @@ public class HistoryRepository
         };
 
         _dbContext.SimulationDays.Add(day);
-
-        foreach (LessonResult lesson in request.Lessons)
-        {
-            _dbContext.LessonResults.Add(new LessonResultEntity
-            {
-                SemesterId = semesterId,
-                DayNumber = request.DayNumber,
-                Subject = lesson.Subject,
-                Attended = lesson.Attended,
-                WasAsked = lesson.WasAsked
-            });
-        }
 
         if (request.IsExpelled)
         {

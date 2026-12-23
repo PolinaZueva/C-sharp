@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
@@ -43,6 +41,10 @@ public class SimulationWorker : BackgroundService
 
             TeacherClient teacherClient =
                 scope.ServiceProvider.GetRequiredService<TeacherClient>();
+
+            DayCompletionChannel completionChannel =
+                scope.ServiceProvider
+                    .GetRequiredService<DayCompletionChannel>();
 
             int semesterId;
             SemesterSimulator simulator;
@@ -95,20 +97,25 @@ public class SimulationWorker : BackgroundService
             {
                 int dayNumber = simulator.CompletedDays + 1;
 
-                IReadOnlyList<LessonResult> lessons =
-                    await simulator.SimulateDayAsync(
-                        CancellationToken.None);
+                await simulator.SimulateDayAsync(stoppingToken);
+
+                Console.WriteLine(
+                    $"Ожидание завершения дня {dayNumber} в History...");
+
+                await completionChannel.WaitForDayAsync(
+                    semesterId,
+                    dayNumber,
+                    stoppingToken);
 
                 SaveDayRequest request = new SaveDayRequest(
                     dayNumber,
                     student.TotalPleasure,
-                    student.IsExpelled,
-                    lessons.ToArray());
+                    student.IsExpelled);
 
                 await historyClient.SaveDayAsync(
                     semesterId,
                     request,
-                    CancellationToken.None);
+                    stoppingToken);
 
                 if (student.IsExpelled)
                 {

@@ -1,16 +1,21 @@
+using MasterOfSkipping.Messaging;
+
 namespace MasterOfSkipping.TeacherService;
 
 public class TeacherQuestionService
 {
     private readonly HistoryClient _historyClient;
     private readonly TeacherFactory _teacherFactory;
+    private readonly RabbitMqPublisher _publisher;
 
     public TeacherQuestionService(
         HistoryClient historyClient,
-        TeacherFactory teacherFactory)
+        TeacherFactory teacherFactory,
+        RabbitMqPublisher publisher)
     {
         _historyClient = historyClient;
         _teacherFactory = teacherFactory;
+        _publisher = publisher;
     }
 
     public async Task<bool> AskAsync(
@@ -59,6 +64,23 @@ public class TeacherQuestionService
 
         DayResults dayResults = new DayResults(yesterday);
 
-        return teacher.AskQuestion(dayResults);
+        bool wasAsked = teacher.AskQuestion(dayResults);
+
+        LessonResult lesson = new LessonResult(
+            subject,
+            request.Attended,
+            wasAsked);
+
+        LessonResultMessage message = new LessonResultMessage(
+            request.SemesterId,
+            request.DayNumber,
+            lesson);
+
+        await _publisher.PublishAsync(
+            QueueNames.LessonResults,
+            message,
+            cancellationToken);
+
+        return wasAsked;
     }
 }
