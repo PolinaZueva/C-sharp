@@ -4,6 +4,7 @@ using System.Net.Http;
 using System.Net.Http.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using MasterOfSkipping.Resilience;
 
 namespace MasterOfSkipping;
 
@@ -68,12 +69,17 @@ public class HistoryClient
         using HttpClient client =
             _httpClientFactory.CreateClient("History");
 
-        using HttpResponseMessage response =
-            await client.PostAsJsonAsync(
-                $"/semesters/{semesterId}/days",
-                request,
-                cancellationToken);
+        await HistoryRetry.ExecuteAsync(
+            async token =>
+            {
+                using HttpResponseMessage response =
+                    await client.PostAsJsonAsync(
+                        $"/semesters/{semesterId}/days",
+                        request,
+                        token);
 
-        response.EnsureSuccessStatusCode();
+                response.EnsureSuccessStatusCode();
+            },
+            cancellationToken);
     }
 }

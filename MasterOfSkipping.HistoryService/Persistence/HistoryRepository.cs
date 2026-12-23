@@ -131,8 +131,27 @@ public class HistoryRepository
                 new object[] { semesterId },
                 cancellationToken);
 
-        if (semester == null ||
-            semester.Status != SemesterStatus.InProgress)
+        if (semester == null)
+        {
+            return false;
+        }
+
+        SimulationDayEntity? existingDay =
+            await _dbContext.SimulationDays
+                .AsNoTracking()
+                .SingleOrDefaultAsync(
+                    day =>
+                        day.SemesterId == semesterId &&
+                        day.DayNumber == request.DayNumber,
+                    cancellationToken);
+
+        if (existingDay != null)
+        {
+            return existingDay.TotalPleasure == request.TotalPleasure &&
+                existingDay.IsExpelled == request.IsExpelled;
+        }
+
+        if (semester.Status != SemesterStatus.InProgress)
         {
             return false;
         }

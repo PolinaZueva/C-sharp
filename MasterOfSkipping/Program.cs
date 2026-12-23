@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using MasterOfSkipping.Messaging;
+using System.Threading;
 
 namespace MasterOfSkipping;
 
@@ -30,7 +31,7 @@ public class Program
 
         builder.Services.AddHttpClient("Teacher", client =>
         {
-            client.Timeout = TimeSpan.FromSeconds(10);
+            client.Timeout = Timeout.InfiniteTimeSpan;
         });
 
         builder.Services.AddScoped<Student>();
@@ -41,6 +42,8 @@ public class Program
         builder.Services.AddRabbitMqConnection();
         builder.Services.AddSingleton<RabbitMqConsumer>();
         builder.Services.AddSingleton<DayCompletionChannel>();
+
+        builder.Services.AddSingleton<SimulationStopRequest>();
 
         builder.Services.AddHostedService<SimulationWorker>();
         builder.Services.AddHostedService<KeyboardStopWorker>();

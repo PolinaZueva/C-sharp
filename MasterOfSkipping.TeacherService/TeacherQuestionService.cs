@@ -1,4 +1,5 @@
 using MasterOfSkipping.Messaging;
+using MasterOfSkipping.Resilience;
 
 namespace MasterOfSkipping.TeacherService;
 
@@ -23,18 +24,23 @@ public class TeacherQuestionService
         AskRequest request,
         CancellationToken cancellationToken)
     {
-        TeacherRuleDto? rule = await _historyClient.GetRuleAsync(
-            request.SemesterId,
-            subject,
+        TeacherRuleDto? rule = await HistoryRetry.ExecuteAsync(
+            token => _historyClient.GetRuleAsync(
+                request.SemesterId,
+                subject,
+                token),
             cancellationToken);
 
         if (rule == null)
         {
-            rule = _teacherFactory.CreateRule(subject);
+            TeacherRuleDto newRule =
+                _teacherFactory.CreateRule(subject);
 
-            rule = await _historyClient.SaveRuleAsync(
-                request.SemesterId,
-                rule,
+            rule = await HistoryRetry.ExecuteAsync(
+                token => _historyClient.SaveRuleAsync(
+                    request.SemesterId,
+                    newRule,
+                    token),
                 cancellationToken);
         }
 
@@ -45,20 +51,24 @@ public class TeacherQuestionService
         if (rule.SourceSubjectA is Subject subjectA)
         {
             yesterday[(int)subjectA] =
-                await _historyClient.GetQuestionResultAsync(
-                    request.SemesterId,
-                    request.DayNumber - 1,
-                    subjectA,
+                await HistoryRetry.ExecuteAsync(
+                    token => _historyClient.GetQuestionResultAsync(
+                        request.SemesterId,
+                        request.DayNumber - 1,
+                        subjectA,
+                        token),
                     cancellationToken);
         }
 
         if (rule.SourceSubjectB is Subject subjectB)
         {
             yesterday[(int)subjectB] =
-                await _historyClient.GetQuestionResultAsync(
-                    request.SemesterId,
-                    request.DayNumber - 1,
-                    subjectB,
+                await HistoryRetry.ExecuteAsync(
+                    token => _historyClient.GetQuestionResultAsync(
+                        request.SemesterId,
+                        request.DayNumber - 1,
+                        subjectB,
+                        token),
                     cancellationToken);
         }
 
