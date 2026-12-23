@@ -50,10 +50,6 @@ public class SimulationWorker : BackgroundService
                 scope.ServiceProvider
                     .GetRequiredService<DayCompletionChannel>();
 
-            SimulationStopRequest _stopRequest =
-                scope.ServiceProvider
-                    .GetRequiredService<SimulationStopRequest>();
-
             int semesterId;
             SemesterSimulator simulator;
 

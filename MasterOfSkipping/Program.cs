@@ -45,6 +45,7 @@ public class Program
 
         builder.Services.AddSingleton<SimulationStopRequest>();
 
+        builder.Services.AddHostedService<DayCompletedWorker>();
         builder.Services.AddHostedService<SimulationWorker>();
         builder.Services.AddHostedService<KeyboardStopWorker>();
 
