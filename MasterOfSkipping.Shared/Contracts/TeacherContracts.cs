@@ -2,7 +2,8 @@ namespace MasterOfSkipping;
 
 public record AskRequest(
     int SemesterId,
-    int DayNumber);
+    int DayNumber,
+    bool Attended);
 
 public record AskResponse(
     string Subject,

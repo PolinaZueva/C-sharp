@@ -7,11 +7,11 @@ namespace MasterOfSkipping;
 
 public class KeyboardStopWorker : BackgroundService
 {
-    private readonly IHostApplicationLifetime _applicationLifetime;
+    private readonly SimulationStopRequest _stopRequest;
 
-    public KeyboardStopWorker(IHostApplicationLifetime applicationLifetime)
+    public KeyboardStopWorker(SimulationStopRequest stopRequest)
     {
-        _applicationLifetime = applicationLifetime;
+        _stopRequest = stopRequest;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -29,7 +29,11 @@ public class KeyboardStopWorker : BackgroundService
         {
             if (Console.KeyAvailable && Console.ReadKey(intercept: true).Key == ConsoleKey.Q)
             {
-                _applicationLifetime.StopApplication();
+                Console.WriteLine(
+                    "Запрошена остановка симуляции.");
+
+                _stopRequest.RequestStop();
+
                 return;
             }
         }

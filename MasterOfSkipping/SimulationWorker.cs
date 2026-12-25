@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
@@ -15,14 +13,18 @@ public class SimulationWorker : BackgroundService
     private readonly IHostApplicationLifetime _applicationLifetime;
     private readonly IConfiguration _configuration;
 
+    private readonly SimulationStopRequest _stopRequest;
+
     public SimulationWorker(
         IServiceScopeFactory scopeFactory,
         IHostApplicationLifetime applicationLifetime,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        SimulationStopRequest stopRequest)
     {
         _scopeFactory = scopeFactory;
         _applicationLifetime = applicationLifetime;
         _configuration = configuration;
+        _stopRequest = stopRequest;
     }
 
     protected override async Task ExecuteAsync(
@@ -43,6 +45,10 @@ public class SimulationWorker : BackgroundService
 
             TeacherClient teacherClient =
                 scope.ServiceProvider.GetRequiredService<TeacherClient>();
+
+            DayCompletionChannel completionChannel =
+                scope.ServiceProvider
+                    .GetRequiredService<DayCompletionChannel>();
 
             int semesterId;
             SemesterSimulator simulator;
@@ -88,27 +94,42 @@ public class SimulationWorker : BackgroundService
                 Console.WriteLine($"Создан семестр №{semesterId}");
             }
 
+            using CancellationTokenSource timerCancellation =
+                CancellationTokenSource.CreateLinkedTokenSource(
+                    stoppingToken,
+                    _stopRequest.Token);
+
             using PeriodicTimer timer =
                 new PeriodicTimer(TimeSpan.FromSeconds(5));
 
-            while (await timer.WaitForNextTickAsync(stoppingToken))
+            while (await timer.WaitForNextTickAsync(timerCancellation.Token))
             {
+                if (_stopRequest.IsRequested)
+                {
+                    break;
+                }
+
                 int dayNumber = simulator.CompletedDays + 1;
 
-                IReadOnlyList<LessonResult> lessons =
-                    await simulator.SimulateDayAsync(
-                        CancellationToken.None);
+                await simulator.SimulateDayAsync(stoppingToken);
+
+                Console.WriteLine(
+                    $"Ожидание завершения дня {dayNumber} в History...");
+
+                await completionChannel.WaitForDayAsync(
+                    semesterId,
+                    dayNumber,
+                    stoppingToken);
 
                 SaveDayRequest request = new SaveDayRequest(
                     dayNumber,
                     student.TotalPleasure,
-                    student.IsExpelled,
-                    lessons.ToArray());
+                    student.IsExpelled);
 
                 await historyClient.SaveDayAsync(
                     semesterId,
                     request,
-                    CancellationToken.None);
+                    stoppingToken);
 
                 if (student.IsExpelled)
                 {
@@ -131,11 +152,21 @@ public class SimulationWorker : BackgroundService
                     Console.WriteLine("Семестр завершён.");
                     return;
                 }
+
+                if (_stopRequest.IsRequested)
+                {
+                    Console.WriteLine(
+                        "Текущий день сохранён. Симуляция остановлена.");
+
+                    break;
+                }
             }
         }
         catch (OperationCanceledException)
-            when (stoppingToken.IsCancellationRequested)
+            when (stoppingToken.IsCancellationRequested ||
+                _stopRequest.IsRequested)
         {
+            Console.WriteLine("Симуляция остановлена.");
         }
         finally
         {

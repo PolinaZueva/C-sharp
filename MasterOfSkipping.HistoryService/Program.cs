@@ -1,6 +1,7 @@
 ﻿using MasterOfSkipping;
 using MasterOfSkipping.Persistence;
 using Microsoft.EntityFrameworkCore;
+using MasterOfSkipping.Messaging;
 
 namespace MasterOfSkipping.HistoryService;
 
@@ -18,7 +19,13 @@ public class Program
         builder.Services.AddDbContext<SimulationDbContext>(
             options => options.UseNpgsql(connectionString));
 
-        builder.Services.AddScoped<HistoryRepository>();
+        builder.Services.AddScoped<HistoryRepository>();       
+           
+        builder.Services.AddRabbitMqConnection();
+        builder.Services.AddSingleton<RabbitMqConsumer>();
+        builder.Services.AddScoped<RabbitMqPublisher>();
+
+        builder.Services.AddHostedService<LessonResultWorker>();
 
         WebApplication app = builder.Build();
 
@@ -89,11 +96,7 @@ public class Program
         {
             if (request.DayNumber < 1 ||
                 request.DayNumber > 100 ||
-                request.Lessons == null ||
-                request.Lessons.Length == 0 ||
-                request.Lessons.Length > Subjects.Count ||
-                (!request.IsExpelled &&
-                    request.Lessons.Length != Subjects.Count))
+                request.TotalPleasure < 0)
             {
                 return Results.BadRequest();
             }

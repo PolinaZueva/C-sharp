@@ -1,10 +1,13 @@
 x-teacher: &teacher
-  image: master-of-skipping-teacher:lab5
+  image: master-of-skipping-teacher:lab6
   pull_policy: never
 
   environment: &teacher-env
     ASPNETCORE_HTTP_PORTS: "8080"
     History__BaseUrl: http://history:8080
+    RabbitMQ__HostName: rabbitmq
+    RabbitMQ__UserName: student
+    RabbitMQ__Password: ${RABBITMQ_PASSWORD:?Password is required}
 
   depends_on:
     history:
@@ -17,11 +20,32 @@ x-teacher: &teacher
     retries: 10
 
 services:
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    hostname: rabbitmq
+
+    environment:
+      RABBITMQ_DEFAULT_USER: student
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Password is required}
+
+    ports:
+      - "127.0.0.1:15672:15672"
+
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   postgres:
     image: postgres:16
 
     environment:
-      POSTGRES_DB: master_of_skipping
+      POSTGRES_DB: master_of_skipping_lab6
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Password is required}
 
@@ -44,13 +68,19 @@ services:
 
     environment:
       ASPNETCORE_HTTP_PORTS: "8080"
-      ConnectionStrings__SimulationDatabase: "Host=postgres;Port=5432;Database=master_of_skipping_lab5;Username=postgres;Password=${POSTGRES_PASSWORD:?Password is required}"
+      ConnectionStrings__SimulationDatabase: "Host=postgres;Port=5432;Database=master_of_skipping_lab6;Username=postgres;Password=${POSTGRES_PASSWORD:?Password is required}"
+      RabbitMQ__HostName: rabbitmq
+      RabbitMQ__UserName: student
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD:?Password is required}
+
 
     ports:
       - "127.0.0.1:5001:8080"
 
     depends_on:
       postgres:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
 
     healthcheck:
@@ -123,6 +153,10 @@ services:
       Teachers__Physics: http://teacher-physics:8080
       Teachers__English: http://teacher-english:8080
 
+      RabbitMQ__HostName: rabbitmq
+      RabbitMQ__UserName: student
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD:?Password is required}
+
     stdin_open: true
     tty: true
 
@@ -144,3 +178,4 @@ services:
 
 volumes:
   postgres_data:
+  rabbitmq_data:
